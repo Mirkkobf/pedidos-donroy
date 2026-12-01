@@ -493,8 +493,10 @@ const SECNAME = Object.fromEntries(DATA.sections.map(s => [s.k, s]));
 let PRECIOS = {}, LISTA = '';
 const CLAVE_KEY = 'donroy-clave';
 const fmtPrecio = n => '$ ' + Number(n).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const precio = id => PRECIOS[id] ? Number(PRECIOS[id][2]) : null;
-const priceTag = id => precio(id) == null ? '' : `<small class="pr">${fmtPrecio(precio(id))}<span>c/IVA</span></small>`;
+// precio por unidad: en lo que viene en caja (mechas) la lista trae el precio de la caja → se divide por las unidades de la caja
+const precio = id => PRECIOS[id] ? Number(PRECIOS[id][2]) / (ITEMS[id].bx || 1) : null;
+// se muestra por grupo de venta (de a 4, de a 3): caja ÷ (unidades de la caja ÷ grupo)
+const priceTag = id => precio(id) == null ? '' : `<small class="pr">${fmtPrecio(precio(id) * ITEMS[id].p)}<span>c/IVA${ITEMS[id].p > 1 ? ` · x ${ITEMS[id].p} u.` : ''}</span></small>`;
 const totalPedido = () => Object.keys(cart).reduce((a, id) => a + (precio(id) || 0) * cart[id], 0);
 const sinPrecio = () => Object.keys(cart).filter(id => precio(id) == null).length;
 
@@ -640,7 +642,7 @@ function renderCart() {
   $('#barTxt').textContent = ids.length ? `Ver pedido · ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${u} u.` : 'Ver pedido';
   $('#items').innerHTML = ids.length ? ids.map(id => {
     const it = ITEMS[id];
-    return `<div class="it"><div class="nm"><b>${esc(it.c)}</b>${esc(it.d)}<span class="fam">${esc(SECNAME[it.s].short)} · ${esc(it.t)}${it.p > 1 ? ' · ' + packHint(id) : ''}</span>${precio(id) != null ? `<span class="ltot">${cart[id]} × ${fmtPrecio(precio(id))} = <b>${fmtPrecio(precio(id) * cart[id])}</b></span>` : ''}</div><div>${stepper(id, cart[id], true)}</div></div>`;
+    return `<div class="it"><div class="nm"><b>${esc(it.c)}</b>${esc(it.d)}<span class="fam">${esc(SECNAME[it.s].short)} · ${esc(it.t)}${it.p > 1 ? ' · ' + packHint(id) : ''}</span>${precio(id) != null ? `<span class="ltot">${it.p > 1 ? `${cart[id] / it.p} × ${fmtPrecio(precio(id) * it.p)} (x ${it.p} u.)` : `${cart[id]} × ${fmtPrecio(precio(id))}`} = <b>${fmtPrecio(precio(id) * cart[id])}</b></span>` : ''}</div><div>${stepper(id, cart[id], true)}</div></div>`;
   }).join('') : `<div class="empty"><div class="ill">${PLUS}</div><div>Tu pedido está vacío.<br>Tocá + junto a cualquier artículo para sumarlo.</div></div>`;
   const ct = $('#ctot');
   ct.hidden = !ids.length || !Object.keys(PRECIOS).length;
