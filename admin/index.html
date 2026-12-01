@@ -185,6 +185,14 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
 .pill.s-recibido{color:var(--red);border-color:var(--red)}.pill.s-preparacion{color:var(--amber);border-color:var(--amber)}.pill.s-listo{color:var(--blue);border-color:var(--blue)}.pill.s-entregado{color:var(--green);border-color:var(--green)}
 .cpo ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;display:grid;gap:3px}
 .cpo .btn{justify-self:start}
+.ckc{padding:20px;display:grid;gap:12px;max-width:640px;margin-bottom:16px}
+.ckc h3{margin:0;font-family:var(--f-d);color:var(--navy)}
+.ckc .upd{margin:0}
+.ckv{display:grid;gap:2px}
+.ckv span{font-size:12.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.ckv b{font-family:var(--f-d);font-size:26px;color:var(--navy);letter-spacing:.04em}
+.ckf{display:flex;gap:8px;flex-wrap:wrap}
+.ckf input{flex:1;min-width:200px;height:40px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:inherit;font-size:15px}
 </style>
 </head>
 <body>
@@ -201,6 +209,7 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
     <button class="tab" role="tab" aria-selected="false" data-tab="clientes">Clientes</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="busquedas">Búsquedas sin resultado</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="productos">Productos</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="clave">Clave y precios</button>
   </div>
 </header>
 
@@ -268,6 +277,21 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
     <div class="card"><table class="t"><thead><tr><th>Búsqueda</th><th class="num">Veces</th><th>Última vez</th></tr></thead><tbody id="btb"></tbody></table></div>
   </section>
 
+  <section id="v-clave" hidden>
+    <div class="card ckc">
+      <h3>Clave de acceso a la web</h3>
+      <p class="upd">Los clientes la ingresan para ver el catálogo y los precios. Al cambiarla, quien tenga la anterior va a tener que ingresar la nueva.</p>
+      <div class="ckv"><span>Clave actual</span><b id="ckCur">…</b><small class="upd" id="ckDesde"></small></div>
+      <form class="ckf" id="ckForm"><input id="ckNew" type="text" minlength="6" maxlength="40" placeholder="Nueva clave (mínimo 6 caracteres)" autocomplete="off" aria-label="Nueva clave"><button class="btn" type="submit">Cambiar clave</button></form>
+      <p class="err" id="ckErr" hidden></p>
+      <button class="btn line sm" type="button" id="ckCopy" style="justify-self:start">Copiar mensaje para clientes</button>
+    </div>
+    <div class="card ckc">
+      <h3>Lista de precios</h3>
+      <p class="upd" id="ckLista">…</p>
+    </div>
+  </section>
+
   <section id="v-productos" hidden>
     <div class="tool pbar">
       <input class="q" id="qp" type="search" placeholder="Buscar por código, artículo o familia" autocomplete="off">
@@ -312,7 +336,7 @@ function show(view) {
   ['login', 'reset', 'noacc'].forEach(id => $('#' + id).hidden = view !== id);
   const inPanel = !['login', 'reset', 'noacc'].includes(view);
   $('#tabs').hidden = !inPanel; $('#out').hidden = !inPanel && view !== 'noacc';
-  ['pedidos', 'clientes', 'busquedas', 'productos'].forEach(v => $('#v-' + v).hidden = view !== v);
+  ['pedidos', 'clientes', 'busquedas', 'productos', 'clave'].forEach(v => $('#v-' + v).hidden = view !== v);
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === view)));
 }
 
@@ -462,7 +486,30 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(txt); toast('Lista copiada'); } catch (er) { toast('No se pudo copiar'); }
   }
   const tb = e.target.closest('[data-tab]');
-  if (tb) { const t = tb.dataset.tab; show(t); if (t === 'pedidos') render(); if (t === 'clientes') loadClientes(); if (t === 'busquedas') loadBusquedas(); if (t === 'productos') loadProductos(); }
+  if (tb) { const t = tb.dataset.tab; show(t); if (t === 'pedidos') render(); if (t === 'clientes') loadClientes(); if (t === 'busquedas') loadBusquedas(); if (t === 'productos') loadProductos(); if (t === 'clave') loadClave(); }
+});
+// clave de acceso a la web y lista de precios cargada
+async function loadClave() {
+  const r = await sb.rpc('admin_clave');
+  if (r.error || !r.data) { $('#ckCur').textContent = 'No se pudo cargar'; return; }
+  const d = r.data;
+  $('#ckCur').textContent = d.clave;
+  $('#ckDesde').textContent = 'Vigente desde el ' + fecha(d.desde);
+  $('#ckLista').textContent = d.con_precio ? `Lista ${d.lista} · ${d.con_precio} artículos con precio · cargada el ${fecha(d.precios_at)}` : 'Todavía no hay precios cargados.';
+}
+$('#ckForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#ckNew').value.trim(), er = $('#ckErr'), b = e.target.querySelector('button');
+  if (v.length < 6) { er.textContent = 'La clave tiene que tener al menos 6 caracteres.'; er.hidden = false; return; }
+  b.disabled = true;
+  const r = await sb.rpc('admin_cambiar_clave', {p_clave: v});
+  b.disabled = false;
+  if (r.error) { er.textContent = 'No se pudo cambiar: ' + r.error.message; er.hidden = false; return; }
+  er.hidden = true; $('#ckNew').value = ''; toast('Clave cambiada'); loadClave();
+});
+$('#ckCopy').addEventListener('click', async () => {
+  const t = `Hola! Esta es la clave para ver el catálogo y los precios de DonRoy: ${$('#ckCur').textContent}\nIngresá en https://pedidos-donroy.vercel.app`;
+  try { await navigator.clipboard.writeText(t); toast('Mensaje copiado'); } catch (er) { toast('No se pudo copiar'); }
 });
 $('#file').addEventListener('change', async () => {
   const f = $('#file').files[0]; if (!f || !upTarget) return;

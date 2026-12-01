@@ -224,7 +224,7 @@ button.ph:hover{border-color:var(--navy)}
 body.lbopen{overflow:hidden}
 
 /* v8: splash */
-.splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease,visibility 0s linear .45s;animation:splashFailsafe 0s linear 4s forwards}
+.splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease,visibility 0s linear .45s}
 .splash img{height:46px;width:auto;opacity:0;transform:translateY(6px);animation:splashIn .6s cubic-bezier(.2,.7,.2,1) .05s forwards}
 .splash .sl{position:relative;width:96px;height:2px;border-radius:2px;background:rgba(0,48,68,.12);overflow:hidden;opacity:0;animation:splashFade .4s ease .25s forwards}
 .splash .sl::after{content:"";position:absolute;inset:0;width:40%;border-radius:2px;background:var(--red);animation:splashBar 1.1s cubic-bezier(.6,0,.4,1) infinite}
@@ -235,6 +235,29 @@ body.lbopen{overflow:hidden}
 @keyframes splashFade{to{opacity:1}}
 @keyframes splashBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @keyframes splashFailsafe{to{opacity:0;visibility:hidden}}
+/* clave del mes, sobre la pantalla de carga */
+.splash.lock .sl{display:none}
+.lockf{display:grid;gap:12px;width:min(340px,calc(100vw - 48px));margin-top:6px;opacity:0;animation:splashFade .4s ease .1s forwards}
+.lockf[hidden]{display:none}
+.lockf p{margin:0;text-align:center;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.lockf>*{min-width:0}
+.lockrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.lockrow input{width:100%;min-width:0;box-sizing:border-box;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--white);padding:0 14px;font:inherit;font-size:16px;color:var(--navy)}
+.lockrow input:focus{outline:none;border-color:var(--navy)}
+.lockrow button{height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--navy);color:var(--white);font-family:var(--f-display);font-weight:800;font-size:14px;cursor:pointer}
+.lockrow button:disabled{opacity:.6;cursor:default}
+.lockf .lerr{color:var(--red);font-weight:700}
+.lockf .lh a{color:var(--navy);font-weight:700}
+body.locked{overflow:hidden}
+.pr{display:block;font-family:var(--f-display);font-weight:800;font-size:13.5px;color:var(--navy);margin-top:3px;font-variant-numeric:tabular-nums}
+.pr span{font-family:inherit;font-weight:600;font-size:11px;color:var(--ink-2);margin-left:5px}
+.it .ltot{display:block;font-size:12.5px;color:var(--ink-2);margin-top:3px;font-variant-numeric:tabular-nums}
+.it .ltot b{color:var(--navy);font-weight:800}
+.ctot{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:12px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ctot[hidden]{display:none}
+.ctot span{font-family:var(--f-display);font-weight:800;font-size:14px;color:var(--navy)}
+.ctot b{font-family:var(--f-display);font-weight:800;font-size:19px;color:var(--navy);font-variant-numeric:tabular-nums}
+.ctot small{grid-column:1/-1;font-size:12px;line-height:1.4;color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){.splash img,.splash .sl,.splash small{animation:none;opacity:1;transform:none}.splash .sl::after{animation:none;width:100%}}
 
 /* v9: footer */
@@ -334,7 +357,8 @@ body.mdlopen{overflow:hidden}
 
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><img src="img/logo_color.png" alt=""><span class="sl"></span><small>Pedidos online</small></div>
+<div class="splash" id="splash" aria-hidden="true"><img src="img/logo_color.png" alt=""><span class="sl"></span><small>Pedidos online</small>
+  <form class="lockf" id="lockf" hidden><p>Ingresá la clave para ver el catálogo y los precios.</p><div class="lockrow"><input id="lockIn" type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave de acceso"><button type="submit">Entrar</button></div><p class="lerr" id="lockErr" role="alert" hidden></p><p class="lh">¿No tenés la clave? <a href="https://wa.me/5493434052237?text=Hola%20Don%20Roy%2C%20%C2%BFme%20pasan%20la%20clave%20para%20ver%20el%20cat%C3%A1logo%20web%3F" target="_blank" rel="noopener noreferrer">Pedila por WhatsApp</a></p></form></div>
 <header>
   <div class="wrap">
     <div class="hrow">
@@ -372,6 +396,7 @@ body.mdlopen{overflow:hidden}
         <div class="ph2"><h2 id="pt">Tu pedido</h2><span class="tot" id="tot">0 artículos</span><button class="close" id="closeCart" type="button" aria-label="Cerrar pedido"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="editbar" id="editbar" hidden></div>
         <div class="items" id="items"></div>
+        <div class="ctot" id="ctot" hidden><span>Total estimado</span><b id="ctotN"></b><small id="ctotS"></small></div>
         <form class="form" id="form" autocomplete="on">
           <label for="email"><span>Correo electrónico <em class="req" aria-hidden="true">*</em></span><input id="email" name="email" type="email" inputmode="email" placeholder="Ej.: compras@ferreteria.com" required aria-required="true" autocomplete="email" aria-describedby="emailHint"><small class="hint" id="emailHint">Para guardar tu pedido. Después podés crear tu cuenta y ver tus pedidos.</small><small class="err">Revisá tu correo electrónico</small></label>
           <label for="nombre"><span>Nombre y comercio <em class="req" aria-hidden="true">*</em></span><input id="nombre" name="nombre" placeholder="Ej.: Juan Pérez · Ferretería El Tornillo" required aria-required="true" autocomplete="organization"><small class="err">Completá tu nombre y comercio</small></label>
@@ -464,6 +489,14 @@ const cap = (id, q) => { const {stk, p} = ITEMS[id]; return stk != null && q > s
 const lastHint = id => { const k = ITEMS[id].stk; return k == null || k > 5 || noStock(id) ? '' : k === 1 ? 'Última unidad' : `Últimas ${k} unidades`; };
 const packHint = id => ITEMS[id].p > 1 ? `Se vende de a ${ITEMS[id].p} u.${ITEMS[id].bx ? ` · ${ITEMS[id].bx} u. = 1 caja` : ''}` : '';
 const SECNAME = Object.fromEntries(DATA.sections.map(s => [s.k, s]));
+// precios: solo llegan con la clave del mes (clave del producto → [neto, iva, final])
+let PRECIOS = {}, LISTA = '';
+const CLAVE_KEY = 'donroy-clave';
+const fmtPrecio = n => '$ ' + Number(n).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const precio = id => PRECIOS[id] ? Number(PRECIOS[id][2]) : null;
+const priceTag = id => precio(id) == null ? '' : `<small class="pr">${fmtPrecio(precio(id))}<span>c/IVA</span></small>`;
+const totalPedido = () => Object.keys(cart).reduce((a, id) => a + (precio(id) || 0) * cart[id], 0);
+const sinPrecio = () => Object.keys(cart).filter(id => precio(id) == null).length;
 
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cart = {}; }
@@ -516,7 +549,7 @@ function renderCatalog() {
         b.rows.map((r, ri) => {
           const id = keyOf(r, bi, ri);
           const ph = packHint(id), lh = lastHint(id);
-          return `<div class="row${r.nw ? ' nwrow' : ''}" data-id="${id}"><span class="code">${esc(r.c)}</span><span class="det">${r.sw ? `<span class="sw" style="background:${r.sw}"></span>` : ''}${ph || lh || r.nw ? `<span>${r.nw ? '<span class="nwr">Nuevo</span>' : ''}${esc(r.d)}${ph ? `<small class="pk">${ph}</small>` : ''}${lh ? `<small class="lst">${lh}</small>` : ''}</span>` : esc(r.d)}</span><span class="ctl">${stepper(id, cart[id] || 0)}</span></div>`;
+          return `<div class="row${r.nw ? ' nwrow' : ''}" data-id="${id}"><span class="code">${esc(r.c)}</span><span class="det">${r.sw ? `<span class="sw" style="background:${r.sw}"></span>` : ''}${ph || lh || r.nw || precio(id) != null ? `<span>${r.nw ? '<span class="nwr">Nuevo</span>' : ''}${esc(r.d)}${ph ? `<small class="pk">${ph}</small>` : ''}${lh ? `<small class="lst">${lh}</small>` : ''}${priceTag(id)}</span>` : esc(r.d)}</span><span class="ctl">${stepper(id, cart[id] || 0)}</span></div>`;
         }).join('') + `</div></div></article>`;
     });
     html += `</div></section>`;
@@ -554,7 +587,7 @@ function orderedIds() {
 }
 function itemLine(id) {
   const it = ITEMS[id], cx = cajas(id, cart[id]);
-  return `• ${cart[id]} × ${it.c} · ${it.d}${it.p > 1 ? ` (${cart[id]} u.${cx ? ' = ' + cx : ''})` : ''}`;
+  return `• ${cart[id]} × ${it.c} · ${it.d}${it.p > 1 ? ` (${cart[id]} u.${cx ? ' = ' + cx : ''})` : ''}${precio(id) != null ? ` — ${fmtPrecio(precio(id) * cart[id])}` : ''}`;
 }
 function listText(ids) {
   let m = '', lastSec = '';
@@ -563,7 +596,9 @@ function listText(ids) {
     if (it.s !== lastSec) { m += `\n*${SECNAME[it.s].short.toUpperCase()}*\n`; lastSec = it.s; }
     m += itemLine(id) + '\n';
   });
-  return m + `\nTotal: ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${units()} unidad${units() === 1 ? '' : 'es'}\n`;
+  m += `\nTotal: ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${units()} unidad${units() === 1 ? '' : 'es'}\n`;
+  if (ids.length && Object.keys(PRECIOS).length) m += `Total estimado: ${fmtPrecio(totalPedido())} (IVA incluido, lista ${LISTA})\n`;
+  return m;
 }
 function clientText() {
   const name = $('#nombre').value.trim(), loc = $('#loc').value.trim(), nota = $('#nota').value.trim(), mail = $('#email').value.trim();
@@ -605,8 +640,11 @@ function renderCart() {
   $('#barTxt').textContent = ids.length ? `Ver pedido · ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${u} u.` : 'Ver pedido';
   $('#items').innerHTML = ids.length ? ids.map(id => {
     const it = ITEMS[id];
-    return `<div class="it"><div class="nm"><b>${esc(it.c)}</b>${esc(it.d)}<span class="fam">${esc(SECNAME[it.s].short)} · ${esc(it.t)}${it.p > 1 ? ' · ' + packHint(id) : ''}</span></div><div>${stepper(id, cart[id], true)}</div></div>`;
+    return `<div class="it"><div class="nm"><b>${esc(it.c)}</b>${esc(it.d)}<span class="fam">${esc(SECNAME[it.s].short)} · ${esc(it.t)}${it.p > 1 ? ' · ' + packHint(id) : ''}</span>${precio(id) != null ? `<span class="ltot">${cart[id]} × ${fmtPrecio(precio(id))} = <b>${fmtPrecio(precio(id) * cart[id])}</b></span>` : ''}</div><div>${stepper(id, cart[id], true)}</div></div>`;
   }).join('') : `<div class="empty"><div class="ill">${PLUS}</div><div>Tu pedido está vacío.<br>Tocá + junto a cualquier artículo para sumarlo.</div></div>`;
+  const ct = $('#ctot');
+  ct.hidden = !ids.length || !Object.keys(PRECIOS).length;
+  if (!ct.hidden) { const sp = sinPrecio(); $('#ctotN').textContent = fmtPrecio(totalPedido()); $('#ctotS').textContent = `IVA incluido · Lista ${LISTA}${sp ? ` · ${sp} artículo${sp === 1 ? '' : 's'} sin precio` : ''} · Sujeto a confirmación de DonRoy`; }
   const eb = $('#editbar');
   eb.hidden = !edit;
   if (edit) eb.innerHTML = `<b>Estás modificando el pedido ${esc(edit.codigo)}</b><span>Sumá, sacá o cambiá cantidades y enviá los cambios. Podés hacerlo hasta las ${fmtHora(new Date(edit.created_at).getTime() + EDIT_H * 3600e3)}.</span><button type="button" class="lnk" data-editx="1">Descartar cambios</button>`;
@@ -904,11 +942,37 @@ $('#home').addEventListener('click', e => {
 
 renderCatalog(); renderCart();
 
-// splash: at least 700 ms, gone once the page has loaded
-(function () {
-  const sp = document.getElementById('splash');
-  const hide = () => setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, Math.max(0, 1200 - performance.now()));
-  if (document.readyState === 'complete') hide(); else addEventListener('load', hide, {once: true});
+// pantalla de carga + clave del mes: los precios solo llegan con la clave correcta
+async function pedirPrecios(clave) {
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/precios_web', {method: 'POST', headers: {apikey: SUPA_KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({p_clave: clave}), signal: AbortSignal.timeout(10000)});
+    if (!r.ok) { const e = await r.json().catch(() => ({})); return /clave/i.test(e.message || '') ? 'bad' : 'net'; }
+    const d = await r.json(); PRECIOS = d.p || {}; LISTA = d.lista || ''; return 'ok';
+  } catch (e) { return 'net'; }
+}
+(async function () {
+  const sp = $('#splash'), f = $('#lockf'), inp = $('#lockIn'), btn = f.querySelector('button'), err = $('#lockErr');
+  const unlock = () => {
+    document.body.classList.remove('locked'); renderCatalog(); renderCart();
+    setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, Math.max(0, 1200 - performance.now()));
+  };
+  const lock = msg => {
+    document.body.classList.add('locked'); sp.classList.add('lock'); sp.setAttribute('aria-hidden', 'false'); f.hidden = false;
+    err.textContent = msg || ''; err.hidden = !msg; setTimeout(() => inp.focus(), 60);
+  };
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Verificando…'; err.hidden = true;
+    const st = await pedirPrecios(v);
+    btn.disabled = false; btn.textContent = 'Entrar';
+    if (st === 'ok') { try { localStorage.setItem(CLAVE_KEY, v); } catch (er) {} f.hidden = true; unlock(); return; }
+    err.textContent = st === 'bad' ? 'Clave incorrecta. Revisala o pedila por WhatsApp.' : 'No pudimos conectarnos. Probá de nuevo.'; err.hidden = false; inp.select();
+  });
+  let saved = ''; try { saved = localStorage.getItem(CLAVE_KEY) || ''; } catch (e) {}
+  if (!saved) { lock(); return; }
+  const st = await pedirPrecios(saved);
+  if (st === 'ok') unlock();
+  else lock(st === 'bad' ? 'La clave cambió. Pedile la nueva a DonRoy.' : 'No pudimos verificar la clave. Revisá tu conexión y probá de nuevo.');
 })();
 
 document.getElementById('yr').textContent = new Date().getFullYear();
@@ -985,7 +1049,7 @@ function submitOrder() {
   const email = $('#email').value.trim().toLowerCase(), ids = orderedIds();
   const p = {
     codigo: orderCode, email, nombre: $('#nombre').value.trim(), localidad: $('#loc').value.trim(), nota: $('#nota').value.trim(),
-    items: ids.map(id => { const it = ITEMS[id]; return {c: it.c, d: it.d, q: cart[id], s: SECNAME[it.s].short}; }),
+    items: ids.map(id => { const it = ITEMS[id]; return {c: it.c, d: it.d, q: cart[id], s: SECNAME[it.s].short, pr: precio(id)}; }),
     articulos: ids.length, unidades: units()
   };
   let known = ''; try { known = localStorage.getItem(ACC_KEY) || ''; } catch (e) {}
@@ -1026,7 +1090,7 @@ function endEdit() {
 }
 function submitEdit() {
   const e0 = edit, ids = orderedIds();
-  const p = {items: ids.map(id => { const it = ITEMS[id]; return {c: it.c, d: it.d, q: cart[id], s: SECNAME[it.s].short}; }), articulos: ids.length, unidades: units(), nota: $('#nota').value.trim()};
+  const p = {items: ids.map(id => { const it = ITEMS[id]; return {c: it.c, d: it.d, q: cart[id], s: SECNAME[it.s].short, pr: precio(id)}; }), articulos: ids.length, unidades: units(), nota: $('#nota').value.trim()};
   post = {code: e0.codigo, edit: true, saved: sb && user ? 'saving' : 'off'};
   if (sb && user) sb.rpc('editar_pedido', {p_pedido: e0.id, p}).then(({error}) => { post.saved = error ? 'error' : 'ok'; post.err = error ? error.message : ''; pedidosCache = null; renderPost(); }, () => { post.saved = 'error'; renderPost(); });
   // the WhatsApp link already carries the changes: leave edit mode only after it has opened
