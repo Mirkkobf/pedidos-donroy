@@ -193,6 +193,21 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
 .ckv b{font-family:var(--f-d);font-size:26px;color:var(--navy);letter-spacing:.04em}
 .ckf{display:flex;gap:8px;flex-wrap:wrap}
 .ckf input{flex:1;min-width:200px;height:40px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:inherit;font-size:15px}
+.prow.rrow{grid-template-columns:96px minmax(0,1fr) 140px 96px 140px}
+.rc{font-family:var(--f-d);font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.rd{font-size:14px;color:var(--ink);min-width:0}
+.rd small{display:block;font-size:12px;font-weight:600;color:var(--ink-2)}
+.prow.rrow.st-oculto .rd,.prow.rrow.st-oculto .rc{opacity:.55}
+.rf{display:grid;gap:2px}
+.rf span{display:none;font-size:11px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em}
+.rf input,.rf select{width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.rf input.bad{border-color:var(--red)!important;background:var(--red-soft)}
+.rft{font-family:var(--f-d);color:var(--navy);font-size:15px}
+.rsn{flex:1 1 200px;font-family:var(--f-d)}
+.rlab{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--navy)}
+.rlab input,.rpct input{height:34px;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;color:var(--navy)}
+.rlab input{width:190px}.rpct{display:inline-flex;gap:6px}.rpct input{width:64px;text-align:right}
+@media (max-width:640px){.prow.rrow{grid-template-columns:1fr 1fr 1fr;padding-top:10px;border-top:1px solid var(--line)}.prow.rrow:first-child{border-top:0;padding-top:0}.prow.rrow .rc{grid-column:1/-1;order:-2}.prow.rrow .rd{grid-column:1/-1;order:-1}.rf span{display:block}}
 </style>
 </head>
 <body>
@@ -209,7 +224,8 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
     <button class="tab" role="tab" aria-selected="false" data-tab="clientes">Clientes</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="busquedas">Búsquedas sin resultado</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="productos">Productos</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="clave">Clave y precios</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="precios">Precios</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="clave">Clave web</button>
   </div>
 </header>
 
@@ -277,6 +293,19 @@ tr.crow:focus-visible{outline:3px solid var(--navy);outline-offset:-3px}
     <div class="card"><table class="t"><thead><tr><th>Búsqueda</th><th class="num">Veces</th><th>Última vez</th></tr></thead><tbody id="btb"></tbody></table></div>
   </section>
 
+  <section id="v-precios" hidden>
+    <div class="tool pbar">
+      <input class="q" id="qr" type="search" placeholder="Buscar por código, artículo o familia" autocomplete="off">
+      <label class="rlab">Lista <input id="prLista" type="text" placeholder="Ej.: Nº 40 del 15/12/2026" aria-label="Nombre de la lista de precios"></label>
+      <span class="rpct"><input id="prPct" type="text" inputmode="decimal" placeholder="%" aria-label="Porcentaje de aumento"><button class="btn line sm" type="button" id="prApply">Aplicar % a lo que se ve</button></span>
+      <span class="upd" id="prDirty"></span>
+      <button class="btn line sm" type="button" id="prUndo" hidden>Descartar cambios</button>
+      <button class="btn green" type="button" id="prSave" disabled>Guardar precios</button>
+    </div>
+    <p class="upd" style="margin:0 0 12px">Cargá el <b>precio neto</b> y el <b>IVA</b>: el final se calcula solo. También podés escribir el <b>final</b> y se calcula el neto. En las mechas va el precio de la <b>caja</b>. Sin precio, el artículo se ve en la web sin precio. <b>%</b>: sube (o baja, con negativo) el precio de todo lo que muestra la búsqueda.</p>
+    <div id="rlist" class="plist"></div>
+  </section>
+
   <section id="v-clave" hidden>
     <div class="card ckc">
       <h3>Clave de acceso a la web</h3>
@@ -336,7 +365,7 @@ function show(view) {
   ['login', 'reset', 'noacc'].forEach(id => $('#' + id).hidden = view !== id);
   const inPanel = !['login', 'reset', 'noacc'].includes(view);
   $('#tabs').hidden = !inPanel; $('#out').hidden = !inPanel && view !== 'noacc';
-  ['pedidos', 'clientes', 'busquedas', 'productos', 'clave'].forEach(v => $('#v-' + v).hidden = view !== v);
+  ['pedidos', 'clientes', 'busquedas', 'productos', 'precios', 'clave'].forEach(v => $('#v-' + v).hidden = view !== v);
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === view)));
 }
 
@@ -486,7 +515,7 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(txt); toast('Lista copiada'); } catch (er) { toast('No se pudo copiar'); }
   }
   const tb = e.target.closest('[data-tab]');
-  if (tb) { const t = tb.dataset.tab; show(t); if (t === 'pedidos') render(); if (t === 'clientes') loadClientes(); if (t === 'busquedas') loadBusquedas(); if (t === 'productos') loadProductos(); if (t === 'clave') loadClave(); }
+  if (tb) { const t = tb.dataset.tab; show(t); if (t === 'pedidos') render(); if (t === 'clientes') loadClientes(); if (t === 'busquedas') loadBusquedas(); if (t === 'productos') loadProductos(); if (t === 'clave') loadClave(); if (t === 'precios') loadPrecios(); }
 });
 // clave de acceso a la web y lista de precios cargada
 async function loadClave() {
@@ -783,7 +812,113 @@ $('#pAddSec').onclick = () => {
   pOpen.add(k); $('#qp').value = ''; renderProductos();
 };
 $('#pUndo').onclick = () => { if (confirm('¿Descartar todos los cambios sin guardar?')) loadProductos(true); };
-addEventListener('beforeunload', e => { if (pDirtyN()) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (pDirtyN() || rDirty().length || rListaChanged()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ===== Precios: neto + IVA por producto (el final se calcula) =====
+let R = null, R0 = {}, rLista0 = '';
+const rOpen = new Set();
+const IVAS = [21, 10.5, 27, 0];
+const r2 = n => Math.round(n * 100) / 100;
+const rFin = q => q.neto == null ? null : r2(q.neto * (1 + q.iva / 100));
+const rTxt = n => n == null ? '' : (Number.isInteger(r2(n)) ? String(r2(n)) : r2(n).toFixed(2)).replace('.', ',');
+const rMoney = n => n == null ? '' : '$ ' + Number(n).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// acepta 12038,34 · 12.038,34 · 12038.34 · $ 12.038
+const rNum = v => { v = String(v).replace(/[$\s]/g, ''); if (!v) return null; if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); const n = Number(v); return isFinite(n) && n >= 0 ? n : NaN; };
+const rDirty = () => R ? R.p.filter(q => { const o = R0[q.id]; return o.neto !== q.neto || o.iva !== q.iva; }) : [];
+const rListaChanged = () => !!R && $('#prLista').value.trim() !== rLista0;
+function rCount() {
+  const n = rDirty().length, lc = rListaChanged();
+  $('#prSave').disabled = !n && !lc; $('#prUndo').hidden = !n && !lc;
+  $('#prDirty').textContent = n ? `${n} precio${n === 1 ? '' : 's'} sin guardar` : lc ? 'Nombre de lista sin guardar' : '';
+}
+async function loadPrecios(force) {
+  if (R && !force) return renderPrecios();
+  $('#rlist').innerHTML = '<div class="empty">Cargando precios…</div>';
+  const [s, f, p, x] = await Promise.all([
+    sb.from('secciones').select('k,nombre,corto,orden').order('orden').order('k'),
+    sb.from('familias').select('id,titulo,seccion,orden').order('orden').order('id'),
+    sb.from('productos').select('id,codigo,detalle,familia_id,orden,estado,caja').order('orden').order('id'),
+    sb.from('precios').select('producto_id,neto,iva,lista')]);
+  if (s.error || f.error || p.error || x.error) { $('#rlist').innerHTML = '<div class="empty">No pudimos cargar los precios. Recargá la página.</div>'; return; }
+  const px = Object.fromEntries(x.data.map(r => [r.producto_id, r]));
+  R = {s: s.data, f: f.data, p: p.data.map(q => ({...q, neto: px[q.id] ? Number(px[q.id].neto) : null, iva: px[q.id] ? Number(px[q.id].iva) : 21}))};
+  R0 = Object.fromEntries(R.p.map(q => [q.id, {neto: q.neto, iva: q.iva}]));
+  rLista0 = (x.data.find(r => r.lista) || {}).lista || ''; $('#prLista').value = rLista0;
+  renderPrecios();
+}
+const rMatch = () => { const tk = norm($('#qr').value).split(/\s+/).filter(Boolean); return {tk, hit: (q, f) => tk.every(t => norm(q.codigo + ' ' + q.detalle + ' ' + f.titulo).includes(t))}; };
+function rRow(q) {
+  const o = R0[q.id], dn = o.neto !== q.neto, di = o.iva !== q.iva;
+  const est = q.estado === 'sin_stock' ? 'Sin stock' : q.estado === 'oculto' ? 'Oculto en la web' : '';
+  return `<div class="prow rrow st-${q.estado}" data-rid="${q.id}">
+    <span class="rc">${esc(q.codigo)}</span>
+    <span class="rd">${esc(q.detalle)}${q.caja ? `<small>Precio de la caja de ${q.caja} u.</small>` : ''}${est ? `<small>${est}</small>` : ''}</span>
+    <label class="rf"><span>Neto</span><input data-r="neto" inputmode="decimal" value="${rTxt(q.neto)}" placeholder="Sin precio" class="${dn ? 'dirty' : ''}" aria-label="Precio neto de ${esc(q.codigo)}"></label>
+    <label class="rf"><span>IVA</span><select data-r="iva" class="${di ? 'dirty' : ''}" aria-label="IVA de ${esc(q.codigo)}">${IVAS.map(v => `<option value="${v}"${v === q.iva ? ' selected' : ''}>${String(v).replace('.', ',')} %</option>`).join('')}</select></label>
+    <label class="rf"><span>Final</span><input data-r="final" inputmode="decimal" value="${rTxt(rFin(q))}" placeholder="—" class="${dn ? 'dirty' : ''}" aria-label="Precio final de ${esc(q.codigo)}"></label>
+  </div>`;
+}
+function renderPrecios() {
+  const {tk, hit} = rMatch();
+  let h = '';
+  R.s.forEach(s => {
+    let fh = '', n = 0, sin = 0;
+    R.f.filter(f => f.seccion === s.k).sort(byOrden).forEach(f => {
+      const prods = R.p.filter(q => q.familia_id === f.id).sort(byOrden);
+      n += prods.length; sin += prods.filter(q => q.neto == null && q.estado !== 'oculto').length;
+      const list = prods.filter(q => hit(q, f));
+      if (!list.length) return;
+      fh += `<div class="pfam"><div class="pfh"><b class="rft">${esc(f.titulo)}</b></div><div class="prows">${list.map(rRow).join('')}</div></div>`;
+    });
+    if (tk.length && !fh) return;
+    const open = tk.length > 0 || rOpen.has(s.k), k = esc(s.k);
+    h += `<div class="psec"><div class="psh">
+        <button type="button" class="tg" data-rtog="${k}" aria-expanded="${open}" aria-label="${open ? 'Cerrar' : 'Abrir'} la sección ${esc(s.corto)}">${open ? '▾' : '▸'}</button>
+        <b class="rsn">${esc(s.nombre)}</b><span class="n">${n} artículos${sin ? ` · ${sin} sin precio` : ''}</span>
+      </div>${open ? `<div class="pbody">${fh || '<p class="upd">Sin artículos.</p>'}</div>` : ''}</div>`;
+  });
+  $('#rlist').innerHTML = h || '<div class="empty">No hay resultados para esa búsqueda.</div>';
+  rCount();
+}
+$('#qr').addEventListener('input', () => renderPrecios());
+$('#prLista').addEventListener('input', rCount);
+$('#rlist').addEventListener('click', e => { const t = e.target.closest('[data-rtog]'); if (!t) return; const k = t.dataset.rtog; rOpen.has(k) ? rOpen.delete(k) : rOpen.add(k); renderPrecios(); });
+$('#rlist').addEventListener('input', e => {
+  const el = e.target.closest('[data-r]'); if (!el || el.tagName === 'SELECT') return;
+  const row = el.closest('[data-rid]'), q = R.p.find(x => x.id === Number(row.dataset.rid)), v = rNum(el.value);
+  el.classList.toggle('bad', Number.isNaN(v)); if (Number.isNaN(v)) return;
+  if (el.dataset.r === 'neto') { q.neto = v == null ? null : r2(v); row.querySelector('[data-r="final"]').value = rTxt(rFin(q)); }
+  else { q.neto = v == null ? null : r2(v / (1 + q.iva / 100)); row.querySelector('[data-r="neto"]').value = rTxt(q.neto); }
+  const d = R0[q.id].neto !== q.neto; row.querySelectorAll('input').forEach(i => i.classList.toggle('dirty', d));
+  rCount();
+});
+$('#rlist').addEventListener('change', e => {
+  const el = e.target.closest('select[data-r="iva"]'); if (!el) return;
+  const row = el.closest('[data-rid]'), q = R.p.find(x => x.id === Number(row.dataset.rid));
+  q.iva = Number(el.value); row.querySelector('[data-r="final"]').value = rTxt(rFin(q));
+  el.classList.toggle('dirty', R0[q.id].iva !== q.iva); rCount();
+});
+$('#rlist').addEventListener('focusout', e => { const el = e.target.closest('input[data-r]'); if (!el || el.classList.contains('bad')) return; const q = R.p.find(x => x.id === Number(el.closest('[data-rid]').dataset.rid)); el.value = rTxt(el.dataset.r === 'neto' ? q.neto : rFin(q)); });
+$('#prApply').onclick = () => {
+  const pct = rNum(String($('#prPct').value).replace('-', '')) * (String($('#prPct').value).trim().startsWith('-') ? -1 : 1);
+  if (!pct || Number.isNaN(pct)) { toast('Escribí un porcentaje, por ejemplo 8 o 4,5'); $('#prPct').focus(); return; }
+  const {tk, hit} = rMatch();
+  const list = R.p.filter(q => q.neto != null && hit(q, R.f.find(f => f.id === q.familia_id) || {titulo: ''}));
+  if (!list.length) { toast('No hay precios en lo que muestra la búsqueda'); return; }
+  if (!confirm(`¿${pct > 0 ? 'Subir' : 'Bajar'} ${Math.abs(pct)} % el precio de ${list.length} artículo${list.length === 1 ? '' : 's'}${tk.length ? ' (los que muestra la búsqueda)' : ' (todos)'}? Se guarda recién cuando toques “Guardar precios”.`)) return;
+  list.forEach(q => { q.neto = r2(q.neto * (1 + pct / 100)); });
+  $('#prPct').value = ''; renderPrecios(); toast(`Aplicado a ${list.length} artículos`);
+};
+$('#prUndo').onclick = () => { R.p.forEach(q => { q.neto = R0[q.id].neto; q.iva = R0[q.id].iva; }); $('#prLista').value = rLista0; renderPrecios(); };
+$('#prSave').onclick = async () => {
+  if (document.querySelector('#rlist .bad')) { toast('Hay un precio mal escrito (en rojo)'); return; }
+  const items = rDirty().map(q => ({id: q.id, neto: q.neto, iva: q.iva}));
+  const b = $('#prSave'); b.disabled = true; b.textContent = 'Guardando…';
+  const r = await sb.rpc('admin_guardar_precios', {p_items: items, p_lista: $('#prLista').value.trim() || null});
+  b.textContent = 'Guardar precios';
+  if (r.error) { b.disabled = false; toast('No se pudo guardar: ' + r.error.message); return; }
+  toast(`Precios guardados (${items.length})`); await loadPrecios(true);
+};
 $('#pSave').onclick = async () => {
   const empty = P.p.find(p => !p._del && !famGone(p) && (!String(p.codigo).trim() || !String(p.detalle).trim()));
   if (empty) { toast('Completá código y detalle de todos los productos, o borrá los vacíos'); return; }
