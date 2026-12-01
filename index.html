@@ -492,6 +492,8 @@ const SECNAME = Object.fromEntries(DATA.sections.map(s => [s.k, s]));
 // precios: solo llegan con la clave del mes (clave del producto → [neto, iva, final])
 let PRECIOS = {}, LISTA = '';
 const CLAVE_KEY = 'donroy-clave';
+// horas que dura la clave ingresada en este dispositivo (después la vuelve a pedir)
+const CLAVE_H = 4;
 const fmtPrecio = n => '$ ' + Number(n).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 // precio por unidad: en lo que viene en caja (mechas) la lista trae el precio de la caja → se divide por las unidades de la caja
 const precio = id => PRECIOS[id] ? Number(PRECIOS[id][2]) / (ITEMS[id].bx || 1) : null;
@@ -967,11 +969,13 @@ async function pedirPrecios(clave) {
     btn.disabled = true; btn.textContent = 'Verificando…'; err.hidden = true;
     const st = await pedirPrecios(v);
     btn.disabled = false; btn.textContent = 'Entrar';
-    if (st === 'ok') { try { localStorage.setItem(CLAVE_KEY, v); } catch (er) {} f.hidden = true; unlock(); return; }
+    if (st === 'ok') { try { localStorage.setItem(CLAVE_KEY, JSON.stringify({k: v, t: Date.now()})); } catch (er) {} f.hidden = true; unlock(); return; }
     err.textContent = st === 'bad' ? 'Clave incorrecta. Revisala o pedila por WhatsApp.' : 'No pudimos conectarnos. Probá de nuevo.'; err.hidden = false; inp.select();
   });
-  let saved = ''; try { saved = localStorage.getItem(CLAVE_KEY) || ''; } catch (e) {}
-  if (!saved) { lock(); return; }
+  // la clave guardada vale CLAVE_H horas desde que se ingresó
+  let saved = '', venc = false;
+  try { const c = JSON.parse(localStorage.getItem(CLAVE_KEY) || 'null'); if (c && c.k) { if (Date.now() - c.t < CLAVE_H * 3600e3) saved = c.k; else venc = true; } } catch (e) {}
+  if (!saved) { try { localStorage.removeItem(CLAVE_KEY); } catch (e) {} lock(venc ? 'Por seguridad, volvé a ingresar la clave.' : ''); return; }
   const st = await pedirPrecios(saved);
   if (st === 'ok') unlock();
   else lock(st === 'bad' ? 'La clave cambió. Pedile la nueva a DonRoy.' : 'No pudimos verificar la clave. Revisá tu conexión y probá de nuevo.');
