@@ -320,6 +320,9 @@ body.mdlopen{overflow:hidden}
 .cbox{display:grid;gap:8px;padding:12px;border-radius:10px;border:1.5px solid var(--red);background:var(--red-soft)}
 .cbox b{font-size:14.5px;color:var(--navy)}.cbox span{font-size:13px;line-height:1.45;color:var(--ink-2)}
 .mbtn.redb{background:var(--red)}
+.editbar{display:grid;gap:6px;margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#FFF4D6;border:1.5px solid #E2B33C;font-size:13.5px;line-height:1.45;color:var(--navy)}.editbar b{font-size:14.5px}.editbar .lnk{justify-self:start;padding:0;font-size:13px}
+.plim{margin:0;font-size:12.5px;line-height:1.4;color:var(--ink-2)}.plim a{color:var(--navy);font-weight:700}
+.ptag.st-editado{color:#B26A00;border-color:#E2B33C}
 .ped.cancel{background:var(--surface-2)}.ped.cancel .pedh b{text-decoration:line-through;color:var(--ink-2)}
 .ptag{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red);border:1.5px solid var(--red);border-radius:10px;padding:1px 8px}
 .letra{margin:0;font-size:14px;color:var(--navy);background:#fff;border:1.5px dashed var(--line);border-radius:10px;padding:8px 12px}
@@ -367,6 +370,7 @@ body.mdlopen{overflow:hidden}
     <aside class="side" id="side" aria-label="Tu pedido">
       <div class="panel" role="dialog" aria-labelledby="pt">
         <div class="ph2"><h2 id="pt">Tu pedido</h2><span class="tot" id="tot">0 artículos</span><button class="close" id="closeCart" type="button" aria-label="Cerrar pedido"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="editbar" id="editbar" hidden></div>
         <div class="items" id="items"></div>
         <form class="form" id="form" autocomplete="on">
           <label for="email"><span>Correo electrónico <em class="req" aria-hidden="true">*</em></span><input id="email" name="email" type="email" inputmode="email" placeholder="Ej.: compras@ferreteria.com" required aria-required="true" autocomplete="email" aria-describedby="emailHint"><small class="hint" id="emailHint">Para guardar tu pedido. Después podés crear tu cuenta y ver tus pedidos.</small><small class="err">Revisá tu correo electrónico</small></label>
@@ -376,7 +380,7 @@ body.mdlopen{overflow:hidden}
         </form>
         <div class="acts">
           <p class="need" id="need" hidden>Completá <b>correo</b>, <b>nombre y comercio</b> y <b>localidad</b> para enviar el pedido.</p>
-          <a class="send" id="send" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.4zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-1-.4-1.8-1.2-2.2-2.2l.8-.8-1-2z"/></svg>Enviar pedido por WhatsApp</a>
+          <a class="send" id="send" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.4zM9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-1-.4-1.8-1.2-2.2-2.2l.8-.8-1-2z"/></svg><span id="sendTxt">Enviar pedido por WhatsApp</span></a>
           <div class="sub"><button class="ghost" id="copy" type="button">Copiar pedido</button><button class="ghost" id="clear" type="button">Vaciar</button></div>
           <p class="note">Se abre WhatsApp con el pedido escrito al 343 405-2237. Revisalo y tocá enviar.</p>
         </div>
@@ -428,6 +432,13 @@ const CODE_KEY = 'donroy-codigo';
 // Condición de DonRoy frente al IVA: 'RI' (Responsable Inscripto) o 'MONO' (Monotributo). Define la letra de la factura.
 const EMISOR_IVA = 'RI';
 const letraFactura = iva => EMISOR_IVA === 'MONO' ? 'C' : (iva === 'Responsable inscripto' || iva === 'Monotributista' ? 'A' : 'B');
+// Funciones que DonRoy todavía no usa: pedir factura o remito, y ver el estado del pedido
+const COMPROBANTES = false, ESTADOS = false;
+// el cliente puede modificar o cancelar su pedido durante estas horas
+const EDIT_H = 6, EDIT_KEY = 'donroy-edicion';
+const editOpen = p => Date.now() - new Date(p.created_at).getTime() < EDIT_H * 3600e3;
+const fmtHora = d => new Date(d).toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const fmtDia = d => new Date(d).toLocaleDateString('es-AR', {day: '2-digit', month: '2-digit'});
 let sb = null, user = null, isAdmin = false;
 const newCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; crypto.getRandomValues(new Uint8Array(6)).forEach(x => { s += a[x % a.length]; }); return 'DR-' + s; };
 let orderCode = ''; try { orderCode = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
@@ -458,6 +469,12 @@ let cart = {};
 try { cart = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cart = {}; }
 Object.keys(cart).forEach(k => { if (!ITEMS[k] || noStock(k) || !(cart[k] > 0)) delete cart[k]; else cart[k] = cap(k, snap(k, cart[k])); });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} };
+// pedido que se está modificando (sobrevive a recargar la página mientras dure el plazo)
+let edit = null; try { edit = JSON.parse(localStorage.getItem(EDIT_KEY) || 'null'); } catch (e) { edit = null; }
+if (edit && !(edit.id && edit.codigo && Array.isArray(edit.items) && editOpen(edit))) {
+  if (edit && edit.prev) { cart = edit.prev; Object.keys(cart).forEach(k => { if (!ITEMS[k] || noStock(k) || !(cart[k] > 0)) delete cart[k]; }); save(); }
+  edit = null; try { localStorage.removeItem(EDIT_KEY); } catch (e) {}
+}
 
 function stepper(id, q, small) {
   if (noStock(id)) return `<span class="nost">Sin stock</span>`;
@@ -535,24 +552,50 @@ function units() { return Object.values(cart).reduce((a, b) => a + b, 0); }
 function orderedIds() {
   return Object.keys(cart).sort((a, b) => ITEMS[a].o - ITEMS[b].o);
 }
-function message() {
-  const ids = orderedIds();
-  const name = $('#nombre').value.trim(), loc = $('#loc').value.trim(), nota = $('#nota').value.trim(), mail = $('#email').value.trim();
-  let m = `Hola Don Roy, quiero hacer este pedido desde el catálogo web (Pedido ${orderCode}):\n`;
-  let lastSec = '';
+function itemLine(id) {
+  const it = ITEMS[id], cx = cajas(id, cart[id]);
+  return `• ${cart[id]} × ${it.c} · ${it.d}${it.p > 1 ? ` (${cart[id]} u.${cx ? ' = ' + cx : ''})` : ''}`;
+}
+function listText(ids) {
+  let m = '', lastSec = '';
   ids.forEach(id => {
     const it = ITEMS[id];
     if (it.s !== lastSec) { m += `\n*${SECNAME[it.s].short.toUpperCase()}*\n`; lastSec = it.s; }
-    const cx = cajas(id, cart[id]);
-    m += `• ${cart[id]} × ${it.c} · ${it.d}${it.p > 1 ? ` (${cart[id]} u.${cx ? ' = ' + cx : ''})` : ''}\n`;
+    m += itemLine(id) + '\n';
   });
-  m += `\nTotal: ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${units()} unidad${units() === 1 ? '' : 'es'}\n`;
+  return m + `\nTotal: ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${units()} unidad${units() === 1 ? '' : 'es'}\n`;
+}
+function clientText() {
+  const name = $('#nombre').value.trim(), loc = $('#loc').value.trim(), nota = $('#nota').value.trim(), mail = $('#email').value.trim();
+  let m = '';
   if (name) m += `Nombre / comercio: ${name}\n`;
   if (loc) m += `Localidad: ${loc}\n`;
   if (mail) m += `Correo: ${mail}\n`;
   if (nota) m += `Nota: ${nota}\n`;
-  m += '\n¿Me confirman precio y disponibilidad? Gracias.';
   return m;
+}
+// qué cambió respecto del pedido original, comparando por código
+function editDiff() {
+  const now = {}, before = {}, add = [], rem = [], chg = [];
+  orderedIds().forEach(id => { now[ITEMS[id].c] = {q: cart[id], d: ITEMS[id].d}; });
+  edit.items.forEach(i => { before[i.c] = {q: Number(i.q) || 0, d: i.d}; });
+  Object.keys(now).forEach(c => { if (!before[c]) add.push(`• ${now[c].q} × ${c} · ${now[c].d}`); else if (before[c].q !== now[c].q) chg.push(`• ${c} · ${now[c].d}: de ${before[c].q} a ${now[c].q}`); });
+  Object.keys(before).forEach(c => { if (!now[c]) rem.push(`• ${c} · ${before[c].d}`); });
+  return {add, rem, chg};
+}
+function message() {
+  const ids = orderedIds();
+  if (edit) {
+    const {add, rem, chg} = editDiff();
+    let m = `Hola Don Roy, quiero *MODIFICAR* mi pedido ${edit.codigo} (enviado el ${fmtDia(edit.created_at)} a las ${fmtHora(edit.created_at)}):\n`;
+    if (add.length) m += `\n➕ *Agregué*\n${add.join('\n')}\n`;
+    if (rem.length) m += `\n➖ *Saqué*\n${rem.join('\n')}\n`;
+    if (chg.length) m += `\n🔁 *Cambié la cantidad*\n${chg.join('\n')}\n`;
+    if (!add.length && !rem.length && !chg.length) m += '\n(Sin cambios en los artículos)\n';
+    m += `\n*PEDIDO ACTUALIZADO*\n${listText(ids)}${clientText()}`;
+    return m + '\nSi el pedido ya estaba preparado, ¿me confirman si se puede hacer el cambio? Gracias.';
+  }
+  return `Hola Don Roy, quiero hacer este pedido desde el catálogo web (Pedido ${orderCode}):\n${listText(ids)}${clientText()}\n¿Me confirman precio y disponibilidad? Gracias.`;
 }
 function renderCart() {
   const ids = orderedIds(), u = units();
@@ -564,6 +607,10 @@ function renderCart() {
     const it = ITEMS[id];
     return `<div class="it"><div class="nm"><b>${esc(it.c)}</b>${esc(it.d)}<span class="fam">${esc(SECNAME[it.s].short)} · ${esc(it.t)}${it.p > 1 ? ' · ' + packHint(id) : ''}</span></div><div>${stepper(id, cart[id], true)}</div></div>`;
   }).join('') : `<div class="empty"><div class="ill">${PLUS}</div><div>Tu pedido está vacío.<br>Tocá + junto a cualquier artículo para sumarlo.</div></div>`;
+  const eb = $('#editbar');
+  eb.hidden = !edit;
+  if (edit) eb.innerHTML = `<b>Estás modificando el pedido ${esc(edit.codigo)}</b><span>Sumá, sacá o cambiá cantidades y enviá los cambios. Podés hacerlo hasta las ${fmtHora(new Date(edit.created_at).getTime() + EDIT_H * 3600e3)}.</span><button type="button" class="lnk" data-editx="1">Descartar cambios</button>`;
+  $('#sendTxt').textContent = edit ? 'Enviar cambios por WhatsApp' : 'Enviar pedido por WhatsApp';
   const send = $('#send'), ok = clientOk();
   $('#need').hidden = !ids.length || ok;
   send.classList.toggle('wait', !!ids.length && !ok);
@@ -585,7 +632,7 @@ $('#send').addEventListener('click', e => {
   if (!Object.keys(cart).length) { e.preventDefault(); return; }
   const first = markBad();
   if (first) { e.preventDefault(); toast(first.id === 'email' ? 'Revisá tu correo electrónico' : 'Completá nombre y localidad para enviar'); first.scrollIntoView({block: 'center', behavior: 'smooth'}); first.focus({preventScroll: true}); return; }
-  submitOrder();
+  if (edit) submitEdit(); else submitOrder();
 });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1800); }
 
@@ -955,18 +1002,61 @@ function submitOrder() {
   setTimeout(() => { orderCode = newCode(); try { localStorage.setItem(CODE_KEY, orderCode); } catch (e) {} renderCart(); }, 800);
   renderPost(); openModal('post');
 }
+// --- modifying an order within the first hours ---
+function markAll(keys) { new Set(keys).forEach(markRow); }
+function startEdit(p) {
+  const before = Object.keys(cart), prev = edit ? edit.prev : Object.assign({}, cart);
+  cart = {}; let miss = 0;
+  (p.items || []).forEach(i => { const id = Object.keys(ITEMS).find(k => ITEMS[k].c === i.c); if (id && !noStock(id)) cart[id] = Math.max(1, Number(i.q) || 1); else miss++; });
+  edit = {id: p.id, codigo: p.codigo, created_at: p.created_at, items: p.items || [], prev};
+  try { localStorage.setItem(EDIT_KEY, JSON.stringify(edit)); } catch (e) {}
+  if (!$('#nombre').value.trim() && p.nombre) $('#nombre').value = p.nombre;
+  if (!$('#loc').value.trim() && p.localidad) $('#loc').value = p.localidad;
+  $('#nota').value = '';
+  save(); markAll(before.concat(Object.keys(cart))); renderCart();
+  closeModal('acc'); if (matchMedia('(min-width:1080px)').matches) $('#pt').scrollIntoView({behavior: 'smooth'}); else openCart();
+  toast(miss ? `Algunos artículos ya no están en el catálogo` : `Modificando el pedido ${p.codigo}`);
+}
+function endEdit() {
+  if (!edit) return;
+  const before = Object.keys(cart);
+  cart = edit.prev || {}; Object.keys(cart).forEach(k => { if (!ITEMS[k] || noStock(k) || !(cart[k] > 0)) delete cart[k]; });
+  edit = null; try { localStorage.removeItem(EDIT_KEY); } catch (e) {}
+  $('#nota').value = ''; save(); markAll(before.concat(Object.keys(cart))); renderCart();
+}
+function submitEdit() {
+  const e0 = edit, ids = orderedIds();
+  const p = {items: ids.map(id => { const it = ITEMS[id]; return {c: it.c, d: it.d, q: cart[id], s: SECNAME[it.s].short}; }), articulos: ids.length, unidades: units(), nota: $('#nota').value.trim()};
+  post = {code: e0.codigo, edit: true, saved: sb && user ? 'saving' : 'off'};
+  if (sb && user) sb.rpc('editar_pedido', {p_pedido: e0.id, p}).then(({error}) => { post.saved = error ? 'error' : 'ok'; post.err = error ? error.message : ''; pedidosCache = null; renderPost(); }, () => { post.saved = 'error'; renderPost(); });
+  // the WhatsApp link already carries the changes: leave edit mode only after it has opened
+  setTimeout(endEdit, 800);
+  renderPost(); openModal('post');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-editx]')) { endEdit(); toast('Cambios descartados'); } });
+
 function renderPost() {
-  const P = post; let h = `<div class="mok">${OKI}</div><h2 id="postT">¡Pedido ${esc(P.code)} enviado!</h2>
+  const P = post;
+  if (P.edit) {
+    let h = `<div class="mok">${OKI}</div><h2 id="postT">¡Cambios del pedido ${esc(P.code)} enviados!</h2>
+      <p class="msub">Se abrió WhatsApp con los cambios. Revisalo y tocá enviar para que le llegue a ventas.</p>`;
+    if (P.saved === 'ok') h += `<p class="mline ok">✓ Actualizamos el pedido en “Mis pedidos”.</p>`;
+    else if (P.saved === 'saving') h += `<p class="mline">Actualizando tu pedido…</p>`;
+    else if (P.saved === 'error') h += `<p class="mline warn">${/6 horas/.test(P.err || '') ? 'Pasaron más de 6 horas desde el pedido: los cambios llegan por WhatsApp, pero ventas tiene que confirmarlos.' : 'No pudimos actualizar la copia guardada, pero el mensaje por WhatsApp no se ve afectado.'}</p>`;
+    $('#postBody').innerHTML = h + `<div class="mfoot"><button type="button" class="ghost" data-close="post">Listo</button></div>`;
+    return;
+  }
+  let h = `<div class="mok">${OKI}</div><h2 id="postT">¡Pedido ${esc(P.code)} enviado!</h2>
     <p class="msub">Se abrió WhatsApp con tu pedido. Revisalo y tocá enviar para que le llegue a ventas.</p>`;
   if (P.saved === 'ok') h += `<p class="mline ok">✓ Guardamos una copia asociada a <b>${esc(P.email)}</b>.</p>`;
   else if (P.saved === 'saving') h += `<p class="mline">Guardando una copia de tu pedido…</p>`;
   else if (P.saved === 'error') h += `<p class="mline warn">No pudimos guardar la copia, pero tu pedido por WhatsApp no se ve afectado.</p>`;
   if (sb && user) {
-    h += `<div class="mcard"><b>Tu pedido queda en “Mis pedidos”.</b><span>Desde ahí podés pedir la factura o el remito.</span><button type="button" class="mbtn" data-accopen="1">Ver mis pedidos</button></div>`;
+    h += `<div class="mcard"><b>Tu pedido queda en “Mis pedidos”.</b><span>${COMPROBANTES ? 'Desde ahí podés pedir la factura o el remito.' : `Desde ahí podés modificarlo o cancelarlo durante las primeras ${EDIT_H} horas.`}</span><button type="button" class="mbtn" data-accopen="1">Ver mis pedidos</button></div>`;
   } else if (sb && P.known) {
-    h += `<div class="mcard"><b>Ya tenés una cuenta con este correo.</b><span>Ingresá para ver este pedido y pedir factura o remito.</span><button type="button" class="mbtn" data-accopen="1">Ingresar a mi cuenta</button></div>`;
+    h += `<div class="mcard"><b>Ya tenés una cuenta con este correo.</b><span>${COMPROBANTES ? 'Ingresá para ver este pedido y pedir factura o remito.' : 'Ingresá para ver este pedido y modificarlo si lo necesitás.'}</span><button type="button" class="mbtn" data-accopen="1">Ingresar a mi cuenta</button></div>`;
   } else if (sb) {
-    h += `<div class="mcard"><b>Creá tu cuenta (opcional)</b><span>Para ver tus pedidos anteriores y pedir la factura o el remito.</span>`;
+    h += `<div class="mcard"><b>Creá tu cuenta (opcional)</b><span>${COMPROBANTES ? 'Para ver tus pedidos anteriores y pedir la factura o el remito.' : 'Para ver tus pedidos anteriores y modificarlos.'}</span>`;
     if (P.otp === 'sending') h += `<span class="mline">Enviando un código a ${esc(P.email)}…</span>`;
     else if (P.otp === 'error') h += `<span class="mline warn">No pudimos enviar el código ahora. Podés crear tu cuenta más tarde desde el ícono de cuenta, arriba a la derecha.</span>${P.otpMsg ? `<small class="mdet">Detalle: ${esc(P.otpMsg)}</small>` : ''}`;
     else if (P.otp === 'ok') h += `<span class="mline">Te enviamos un <b>código de 6 dígitos</b> a ${esc(P.email)}. Si ahora no podés, el correo también trae un enlace para crear tu contraseña después.</span>
@@ -1022,7 +1112,7 @@ function renderAcc() {
         <p class="merr" id="aErr" hidden></p><button class="mbtn" type="submit">Entrar y guardar contraseña</button></form>
         <p class="mlinks"><button type="button" class="lnk" id="aBack">Volver</button><button type="button" class="lnk" id="aResend">Reenviar el código</button></p>`;
     } else {
-      B.innerHTML = `<h2 id="accT">Tu cuenta DonRoy</h2><p class="msub">Mirá tus pedidos anteriores y pedí la factura o el remito. <b>No hace falta una cuenta para hacer pedidos.</b></p>
+      B.innerHTML = `<h2 id="accT">Tu cuenta DonRoy</h2><p class="msub">${COMPROBANTES ? 'Mirá tus pedidos anteriores y pedí la factura o el remito.' : 'Mirá tus pedidos anteriores y modificalos.'} <b>No hace falta una cuenta para hacer pedidos.</b></p>
         <form class="mform" id="loginForm"><label>Correo electrónico<input id="aEmail" type="email" autocomplete="email" value="${esc(accEmail)}" placeholder="tu@correo.com"></label>
         <label>Contraseña<input id="aPass" type="password" autocomplete="current-password" placeholder="Tu contraseña"></label>
         <p class="merr" id="aErr" hidden></p><button class="mbtn" type="submit">Ingresar</button>
@@ -1060,19 +1150,23 @@ function pedidosHTML() {
       <p class="merr" hidden></p><div class="mrow"><button class="mbtn" type="submit">Solicitar factura</button><button type="button" class="lnk" data-factx="1">Cancelar</button></div></form>` : '';
     const canc = p.estado === 'cancelado', emitido = (p.comprobantes || []).some(c => c.estado === 'enviado');
     const EST = {recibido: 'Recibido', preparacion: 'En preparación', listo: 'Listo para entregar', entregado: 'Entregado'};
+    const open = !canc && editOpen(p) && !emitido && (p.estado || 'recibido') === 'recibido';
+    const editing = edit && edit.id === p.id;
     const acts = canc ? `<button type="button" class="chipb line" data-repeat="${p.id}">Repetir pedido</button>`
-      : `${btn('factura')}${btn('remito')}<button type="button" class="chipb line" data-repeat="${p.id}">Repetir pedido</button>${emitido || p.estado !== 'recibido' ? '' : `<button type="button" class="chipb red" data-cancel="${p.id}">Cancelar pedido</button>`}`;
+      : `${COMPROBANTES ? btn('factura') + btn('remito') : ''}${open ? `<button type="button" class="chipb" data-edit="${p.id}">${editing ? 'Seguir modificando' : 'Modificar pedido'}</button>` : ''}<button type="button" class="chipb line" data-repeat="${p.id}">Repetir pedido</button>${open ? `<button type="button" class="chipb red" data-cancel="${p.id}">Cancelar pedido</button>` : ''}`;
+    const lim = canc ? '' : open ? `<p class="plim">Podés modificarlo o cancelarlo hasta las ${fmtHora(new Date(p.created_at).getTime() + EDIT_H * 3600e3)}.</p>`
+      : `<p class="plim">Para cambios en este pedido, <a href="https://wa.me/${WA}?text=${encodeURIComponent(`Hola Don Roy, quiero hacer un cambio en mi pedido ${p.codigo}.`)}" target="_blank" rel="noopener noreferrer">escribinos por WhatsApp</a>.</p>`;
     const cbox = !canc && cancelFor === p.id ? `<div class="cbox" role="alertdialog" aria-labelledby="cq${p.id}"><b id="cq${p.id}">¿Seguro que querés cancelar el pedido ${esc(p.codigo)}?</b>
-      <span>Ventas va a dejar de prepararlo y se anulan las solicitudes de factura o remito pendientes. No se puede deshacer.</span>
+      <span>Se abre WhatsApp para avisarle a ventas que no lo prepare. No se puede deshacer.</span>
       <div class="mrow"><button type="button" class="mbtn redb" data-cancelyes="${p.id}">Sí, cancelar pedido</button><button type="button" class="lnk" data-cancelno="1">No, volver</button></div></div>` : '';
-    return `<article class="ped${canc ? ' cancel' : ''}"><div class="pedh"><b>${esc(p.codigo)}</b><span>${fmtFecha(p.created_at)} · ${plural(p.articulos, 'artículo', 'artículos')} · ${p.unidades} u.</span>${canc ? '<em class="ptag">Cancelado</em>' : `<em class="ptag st-${esc(p.estado || 'recibido')}">${EST[p.estado] || 'Recibido'}</em>`}</div>
+    return `<article class="ped${canc ? ' cancel' : ''}"><div class="pedh"><b>${esc(p.codigo)}</b><span>${fmtFecha(p.created_at)} · ${plural(p.articulos, 'artículo', 'artículos')} · ${p.unidades} u.</span>${canc ? '<em class="ptag">Cancelado</em>' : ESTADOS ? `<em class="ptag st-${esc(p.estado || 'recibido')}">${EST[p.estado] || 'Recibido'}</em>` : p.editado_at ? '<em class="ptag st-editado">Modificado</em>' : ''}</div>
       <details><summary>Ver detalle</summary><ul>${(p.items || []).map(i => `<li><b>${esc(i.q)} ×</b> ${esc(i.c)} · ${esc(i.d)}</li>`).join('')}</ul></details>
-      <div class="pacts">${acts}</div>${ff}${cbox}</article>`;
+      <div class="pacts">${acts}</div>${lim}${ff}${cbox}</article>`;
   }).join('');
 }
 async function loadPedidos() {
   // always the account's own orders (an administrator can read every order, but this list is personal)
-  const r = await sb.from('pedidos').select('id,codigo,created_at,articulos,unidades,items,estado,comprobantes(tipo,estado,archivo,datos)').eq('email', user.email.toLowerCase()).order('created_at', {ascending: false}).limit(50);
+  const r = await sb.from('pedidos').select('id,codigo,created_at,articulos,unidades,items,estado,editado_at,nombre,localidad,comprobantes(tipo,estado,archivo,datos)').eq('email', user.email.toLowerCase()).order('created_at', {ascending: false}).limit(50);
   pedidosCache = r.error ? 'error' : r.data;
   const L = $('#plist'); if (L) L.innerHTML = pedidosHTML();
 }
@@ -1143,9 +1237,13 @@ document.addEventListener('click', async e => {
   if (cy) {
     const pid = Number(cy.dataset.cancelyes), p = pedidosCache.find(x => x.id === pid);
     cy.disabled = true; cy.textContent = 'Cancelando…';
+    const w = window.open('', '_blank');   // opened during the click so the browser lets WhatsApp open
     const r = await sb.rpc('cancelar_pedido', {p_pedido: pid});
-    if (r.error) { toast(/emitido|preparación/.test(r.error.message) ? 'Ya está en preparación o facturado: comunicate con ventas' : 'No pudimos cancelar el pedido'); cancelFor = null; pedidosCache = null; renderAcc(); return; }
-    lastNotice = {title: `Pedido ${p.codigo} cancelado`, text: 'Avisale a ventas para que no lo preparen:', href: `https://wa.me/${WA}?text=${encodeURIComponent(`Hola Don Roy, cancelé el pedido ${p.codigo} desde mi cuenta web (${user.email}). Por favor no lo preparen. Gracias.`)}`};
+    if (r.error) { if (w) w.close(); toast(/6 horas/.test(r.error.message) ? 'Pasaron más de 6 horas: escribinos por WhatsApp' : /emitido|preparación/.test(r.error.message) ? 'Ya está en preparación o facturado: comunicate con ventas' : 'No pudimos cancelar el pedido'); cancelFor = null; pedidosCache = null; renderAcc(); return; }
+    const href = `https://wa.me/${WA}?text=${encodeURIComponent(`Hola Don Roy, quiero *CANCELAR* mi pedido ${p.codigo} (enviado el ${fmtDia(p.created_at)} a las ${fmtHora(p.created_at)}). Por favor no lo preparen. Gracias.`)}`;
+    if (w) w.location = href;
+    if (edit && edit.id === pid) endEdit();
+    lastNotice = {title: `Pedido ${p.codigo} cancelado`, text: w ? 'Si no se abrió WhatsApp, avisale a ventas desde acá:' : 'Avisale a ventas para que no lo preparen:', href};
     cancelFor = null; pedidosCache = null; renderAcc(); toast('Pedido cancelado'); return;
   }
   const dl = e.target.closest('[data-dl]');
@@ -1155,6 +1253,13 @@ document.addEventListener('click', async e => {
     if (r.error) { if (w) w.close(); toast('No pudimos abrir el archivo'); return; }
     if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl;
     return;
+  }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) {
+    const p = pedidosCache.find(x => x.id === Number(ed.dataset.edit));
+    if (!p || !editOpen(p)) { toast('Pasaron más de 6 horas: escribinos por WhatsApp'); pedidosCache = null; renderAcc(); return; }
+    if (edit && edit.id === p.id) { closeModal('acc'); if (matchMedia('(min-width:1080px)').matches) $('#pt').scrollIntoView({behavior: 'smooth'}); else openCart(); return; }
+    startEdit(p); return;
   }
   const rep = e.target.closest('[data-repeat]');
   if (rep) {
