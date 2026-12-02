@@ -1,5 +1,5 @@
 // copia de respaldo del catálogo: se usa solo si Supabase no responde (el catálogo real se edita en /admin)
-import RESPALDO from '/js/catalogo-respaldo.js?v=a31198bd';
+import RESPALDO from '/js/catalogo-respaldo.js?v=105ce950';
 let DATA = RESPALDO;
 const WA = '5493434052237';
 const KEY = 'donroy-pedido-v1';
