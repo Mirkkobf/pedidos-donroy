@@ -517,6 +517,29 @@ async function pedirPrecios(clave) {
     const d = await r.json(); if (d.error) return d.error === 'limite' ? 'limit' : 'bad'; PRECIOS = d.p || {}; LISTA = d.lista || ''; return 'ok';
   } catch (e) { return 'net'; }
 }
+// Luz del fondo de la clave: recorre sola (CSS); con mouse la sigue con arrastre y se atenúa sobre la tarjeta.
+function luzLock(sp) {
+  if (sp.dataset.luz || matchMedia('(prefers-reduced-motion: reduce)').matches) return; sp.dataset.luz = '1';
+  const G = $('#lkGlow'), card = $('#lkCard');
+  let x = 0, y = 0, tx = 0, ty = 0, activo = false, raf = 0;
+  function paso() {
+    x += (tx - x) * .045; y += (ty - y) * .045;          // menor número = más arrastre
+    G.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    if (activo && sp.isConnected) raf = requestAnimationFrame(paso);
+  }
+  sp.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    tx = e.clientX; ty = e.clientY; sp.classList.toggle('oncard', card.contains(e.target));
+    if (!activo) {
+      const m = getComputedStyle(G).transform; if (m && m !== 'none') { const d = new DOMMatrix(m); x = d.m41; y = d.m42; }
+      activo = true; sp.classList.remove('rest'); sp.classList.add('follow'); cancelAnimationFrame(raf); raf = requestAnimationFrame(paso);
+    }
+  });
+  sp.addEventListener('pointerleave', () => {
+    activo = false; sp.classList.add('rest');
+    setTimeout(() => { if (!activo) { sp.classList.remove('follow', 'oncard'); G.style.transform = ''; requestAnimationFrame(() => sp.classList.remove('rest')); } }, 900);
+  });
+}
 (async function () {
   const sp = $('#splash'), f = $('#lockf'), inp = $('#lockIn'), btn = f.querySelector('button'), err = $('#lockErr');
   const unlock = () => {
@@ -525,6 +548,7 @@ async function pedirPrecios(clave) {
   };
   const lock = msg => {
     document.body.classList.add('locked'); sp.classList.add('lock'); sp.setAttribute('aria-hidden', 'false'); f.hidden = false;
+    $('#spLogo').src = 'img/logo_dark.png'; luzLock(sp);
     err.textContent = msg || ''; err.hidden = !msg; setTimeout(() => inp.focus(), 60);
   };
   f.addEventListener('submit', async e => {
