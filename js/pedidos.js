@@ -52,16 +52,17 @@ const cap = (id, q) => { const {stk, p} = ITEMS[id]; return stk != null && q > s
 const lastHint = id => { const k = ITEMS[id].stk; return k == null || k > 5 || noStock(id) ? '' : k === 1 ? 'Última unidad' : `Últimas ${k} unidades`; };
 const packHint = id => ITEMS[id].p > 1 ? `Se vende de a ${ITEMS[id].p} u.${ITEMS[id].bx ? ` · ${ITEMS[id].bx} u. = 1 caja` : ''}` : '';
 const SECNAME = Object.fromEntries(DATA.sections.map(s => [s.k, s]));
-// precios: solo llegan con la clave del mes (clave del producto → [neto, iva, final])
+// precios: solo llegan con la clave del mes (clave del producto → [neto, iva, final]).
+// Se muestran SIN IVA (neto de lista): DonRoy define el IVA al facturar (21% o 10,5% según el producto).
 let PRECIOS = {}, LISTA = '';
 const CLAVE_KEY = 'donroy-clave';
 // horas que dura la clave ingresada en este dispositivo (después la vuelve a pedir)
 const CLAVE_H = 4;
 const fmtPrecio = n => '$ ' + Number(n).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 // precio por unidad: en lo que viene en caja (mechas) la lista trae el precio de la caja → se divide por las unidades de la caja
-const precio = id => PRECIOS[id] ? Number(PRECIOS[id][2]) / (ITEMS[id].bx || 1) : null;
+const precio = id => PRECIOS[id] ? Number(PRECIOS[id][0]) / (ITEMS[id].bx || 1) : null;
 // se muestra por grupo de venta (de a 4, de a 3): caja ÷ (unidades de la caja ÷ grupo)
-const priceTag = id => precio(id) == null ? '' : `<small class="pr">${fmtPrecio(precio(id) * ITEMS[id].p)}<span>c/IVA${ITEMS[id].p > 1 ? ` · x ${ITEMS[id].p} u.` : ''}</span></small>`;
+const priceTag = id => precio(id) == null ? '' : `<small class="pr">${fmtPrecio(precio(id) * ITEMS[id].p)}${ITEMS[id].p > 1 ? `<span>x ${ITEMS[id].p} u.</span>` : ''}</small>`;
 const totalPedido = () => Object.keys(cart).reduce((a, id) => a + (precio(id) || 0) * cart[id], 0);
 const sinPrecio = () => Object.keys(cart).filter(id => precio(id) == null).length;
 
@@ -164,7 +165,7 @@ function listText(ids) {
     m += itemLine(id) + '\n';
   });
   m += `\nTotal: ${ids.length} artículo${ids.length === 1 ? '' : 's'} · ${units()} unidad${units() === 1 ? '' : 'es'}\n`;
-  if (ids.length && Object.keys(PRECIOS).length) m += `Total estimado: ${fmtPrecio(totalPedido())} (IVA incluido, lista ${LISTA})\n`;
+  if (ids.length && Object.keys(PRECIOS).length) m += `Total estimado: ${fmtPrecio(totalPedido())} (lista ${LISTA})\n`;
   return m;
 }
 function clientText() {
@@ -211,7 +212,7 @@ function renderCart() {
   }).join('') : `<div class="empty"><div class="ill">${PLUS}</div><div>Tu pedido está vacío.<br>Tocá + junto a cualquier artículo para sumarlo.</div></div>`;
   const ct = $('#ctot');
   ct.hidden = !ids.length || !Object.keys(PRECIOS).length;
-  if (!ct.hidden) { const sp = sinPrecio(); $('#ctotN').textContent = fmtPrecio(totalPedido()); $('#ctotS').textContent = `IVA incluido · Lista ${LISTA}${sp ? ` · ${sp} artículo${sp === 1 ? '' : 's'} sin precio` : ''} · Sujeto a confirmación de DonRoy`; }
+  if (!ct.hidden) { const sp = sinPrecio(); $('#ctotN').textContent = fmtPrecio(totalPedido()); $('#ctotS').textContent = `Lista ${LISTA}${sp ? ` · ${sp} artículo${sp === 1 ? '' : 's'} sin precio` : ''} · Sujeto a confirmación de DonRoy`; }
   const eb = $('#editbar');
   eb.hidden = !edit;
   if (edit) eb.innerHTML = `<b>Estás modificando el pedido ${esc(edit.codigo)}</b><span>Sumá, sacá o cambiá cantidades y enviá los cambios. Podés hacerlo hasta las ${fmtHora(new Date(edit.created_at).getTime() + EDIT_H * 3600e3)}.</span><button type="button" class="lnk" data-editx="1">Descartar cambios</button>`;
